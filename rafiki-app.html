@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rafiki">
+<meta name="theme-color" content="#f0a500">
+<link rel="manifest" href="/manifest.json">
+<title>Rafiki Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════
+   VARIABLES & RESET
+══════════════════════════════════════ */
+:root {
+  --bg: #08080f;
+  --surface: #111118;
+  --surface2: #18181f;
+  --surface3: #222230;
+  --border: #26263a;
+  --border2: #32324a;
+  --accent: #f0a500;
+  --accent2: #ffbe30;
+  --green: #2ecc8a;
+  --blue: #4a9eff;
+  --purple: #b06cf0;
+  --red: #ff4d6d;
+  --orange: #e05c2a;
+  --teal: #1bc8c8;
+  --lime: #88cc44;
+  --text: #eeeae4;
+  --muted: #6a6a80;
+  --muted2: #4a4a60;
+  --slot: 52px;
+  --nav-h: 68px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { height:100%; overflow:hidden; background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; font-size:14px; }
+button { font-family:'DM Sans',sans-serif; cursor:pointer; }
+input, select, textarea { font-family:'DM Sans',sans-serif; }
+
+/* ══════════════════════════════════════
+   APP SHELL
+══════════════════════════════════════ */
+.app { display:flex; flex-direction:column; height:100vh; height:100dvh; }
+
+/* ── TOPBAR ── */
+.topbar {
+  display:flex; align-items:center; gap:10px; padding:12px 16px;
+  padding-top: max(12px, env(safe-area-inset-top));
+  background:var(--surface); border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.logo { font-family:'Syne',sans-serif; font-size:18px; font-weight:800; flex:1; }
+.logo span { color:var(--accent); }
+.topbar-actions { display:flex; gap:8px; align-items:center; }
+.icon-btn {
+  width:36px; height:36px; border-radius:10px; border:none;
+  background:var(--surface2); color:var(--muted); font-size:16px;
+  display:flex; align-items:center; justify-content:center; transition:all .15s;
+}
+.icon-btn:active { background:var(--surface3); transform:scale(.95); }
+.sync-dot { width:8px; height:8px; border-radius:50%; background:var(--muted2); margin-left:2px; }
+.sync-dot.online { background:var(--green); }
+.sync-dot.syncing { background:var(--accent); animation:pulse 1s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+/* ── WEEK NAV (Planner only) ── */
+.week-nav {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:8px 16px; background:var(--surface); border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.week-nav.hidden { display:none; }
+.wn-btn { width:32px; height:32px; border-radius:8px; border:none; background:var(--surface2); color:var(--muted); font-size:16px; display:flex; align-items:center; justify-content:center; }
+.wn-btn:active { background:var(--surface3); }
+.wn-label { font-family:'Syne',sans-serif; font-size:12px; font-weight:700; color:var(--text); }
+.wn-today { padding:5px 12px; border-radius:7px; border:none; background:rgba(240,165,0,.15); color:var(--accent); font-family:'Syne',sans-serif; font-size:10px; font-weight:700; }
+
+/* ── MAIN CONTENT ── */
+.main { flex:1; overflow:hidden; position:relative; }
+.screen { position:absolute; inset:0; overflow-y:auto; display:none; }
+.screen.active { display:block; }
+
+/* ── BOTTOM NAV ── */
+.bottom-nav {
+  display:flex; background:var(--surface); border-top:1px solid var(--border);
+  padding-bottom:max(8px, var(--safe-bottom)); flex-shrink:0;
+}
+.nav-item {
+  flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:10px 4px 6px; border:none; background:none; color:var(--muted);
+  font-family:'Syne',sans-serif; font-size:9px; font-weight:700; letter-spacing:.5px;
+  text-transform:uppercase; gap:4px; transition:color .2s; position:relative;
+}
+.nav-item.active { color:var(--accent); }
+.nav-item .nav-icon { font-size:20px; line-height:1; }
+.nav-item .nav-badge {
+  position:absolute; top:6px; right:calc(50% - 16px);
+  background:var(--red); color:#fff; border-radius:99px;
+  font-size:9px; padding:1px 5px; font-family:'DM Sans',sans-serif; font-weight:700;
+}
+
+/* ══════════════════════════════════════
+   SCREEN: AUTH
+══════════════════════════════════════ */
+.auth-screen {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  min-height:100%; padding:32px 24px; gap:24px;
+}
+.auth-logo { font-family:'Syne',sans-serif; font-size:36px; font-weight:800; text-align:center; }
+.auth-logo span { color:var(--accent); }
+.auth-sub { color:var(--muted); font-size:13px; text-align:center; line-height:1.6; }
+.auth-card { width:100%; max-width:340px; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:24px; display:flex; flex-direction:column; gap:14px; }
+.auth-card h2 { font-family:'Syne',sans-serif; font-size:16px; font-weight:800; }
+.field label { display:block; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); margin-bottom:5px; font-family:'Syne',sans-serif; }
+.field input { width:100%; background:var(--surface2); border:1px solid var(--border2); border-radius:9px; padding:11px 14px; color:var(--text); font-size:14px; outline:none; transition:border .15s; }
+.field input:focus { border-color:var(--accent); }
+.btn-full { width:100%; padding:13px; border-radius:10px; border:none; font-family:'Syne',sans-serif; font-size:12px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; cursor:pointer; transition:all .15s; }
+.btn-accent { background:var(--accent); color:#000; }
+.btn-accent:active { background:var(--accent2); transform:scale(.98); }
+.btn-ghost-full { background:transparent; color:var(--muted); border:1px solid var(--border2); }
+.auth-switch { text-align:center; font-size:12px; color:var(--muted); }
+.auth-switch a { color:var(--accent); text-decoration:none; font-weight:600; }
+
+/* ══════════════════════════════════════
+   SCREEN: PLANNER
+══════════════════════════════════════ */
+.cal-grid-wrap { height:100%; overflow:auto; }
+.cal-grid {
+  display:grid;
+  grid-template-columns: 44px repeat(7, 1fr);
+  min-width:500px;
+}
+.cg-corner { background:var(--surface2); position:sticky; top:0; left:0; z-index:30; border-bottom:1px solid var(--border); border-right:1px solid var(--border); height:40px; }
+.cg-day {
+  background:var(--surface2); position:sticky; top:0; z-index:20;
+  padding:6px 2px; text-align:center; border-bottom:1px solid var(--border); border-right:1px solid var(--border);
+  font-family:'Syne',sans-serif; font-size:8px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; color:var(--muted);
+}
+.cg-day .cd-date { font-size:15px; font-weight:800; display:block; color:var(--text); }
+.cg-day.today { color:var(--accent); }
+.cg-day.today .cd-date { color:var(--accent); }
+.cg-time {
+  position:sticky; left:0; z-index:10; background:var(--surface);
+  border-right:1px solid var(--border); border-bottom:1px solid rgba(38,38,58,.4);
+  display:flex; align-items:flex-start; justify-content:flex-end;
+  padding:3px 5px 0; font-size:9px; color:var(--muted2); height:var(--slot);
+}
+.cg-cell {
+  border-right:1px solid rgba(38,38,58,.4); border-bottom:1px solid rgba(38,38,58,.3);
+  height:var(--slot); position:relative; cursor:crosshair;
+}
+.cg-cell:active { background:rgba(240,165,0,.06); }
+.cg-cell.half { border-top:1px dashed rgba(38,38,58,.5); }
+.cg-col { position:relative; grid-row:2/999; pointer-events:none; }
+
+/* Events */
+.ev {
+  position:absolute; left:1px; right:1px; border-radius:6px;
+  padding:3px 6px; overflow:hidden; cursor:pointer; z-index:5;
+  border-left:3px solid transparent; pointer-events:all;
+  transition:filter .1s;
+}
+.ev:active { filter:brightness(1.15); }
+.ev-title { font-family:'Syne',sans-serif; font-size:9px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ev-time { font-size:8px; opacity:.7; }
+
+/* category styles */
+.c-builders  { background:linear-gradient(135deg,#001830,#000f20); border-color:#4a9eff!important; color:#80c8ff; }
+.c-digital   { background:linear-gradient(135deg,#1e0e00,#140900); border-color:#e05c2a!important; color:#ffaa80; }
+.c-akilio    { background:linear-gradient(135deg,#1e0010,#140008); border-color:#ff4d6d!important; color:#ff9aaa; }
+.c-formation { background:linear-gradient(135deg,#2a1a00,#1a0e00); border-color:#f0a500!important; color:#ffd580; }
+.c-certif    { background:linear-gradient(135deg,#0e1e00,#091400); border-color:#88cc44!important; color:#c0ff80; }
+.c-prayer    { background:linear-gradient(135deg,#1e0f35,#120720); border-color:#b06cf0!important; color:#d8aaff; }
+.c-jumuah    { background:linear-gradient(135deg,#1e1a00,#141100); border-color:#ddcc00!important; color:#ffe980; }
+.c-routine   { background:linear-gradient(135deg,#0f2a1e,#091a11); border-color:#2ecc8a!important; color:#7df5b0; }
+.c-lecture   { background:linear-gradient(135deg,#001a1a,#001010); border-color:#1bc8c8!important; color:#80f0f0; }
+.c-transport { background:linear-gradient(135deg,#141420,#0c0c18); border-color:#556!important; color:#8888aa; }
+.c-pause     { background:linear-gradient(135deg,#141414,#0e0e0e); border-color:#444!important; color:#666; }
+
+/* now line */
+.now-line { position:absolute; left:0; right:0; height:2px; background:var(--red); z-index:8; pointer-events:none; }
+.now-dot { position:absolute; left:-4px; top:-4px; width:10px; height:10px; border-radius:50%; background:var(--red); }
+
+/* Add FAB */
+.fab {
+  position:fixed; right:16px; bottom:calc(var(--nav-h) + 16px + var(--safe-bottom));
+  width:52px; height:52px; border-radius:16px; border:none;
+  background:var(--accent); color:#000; font-size:24px;
+  box-shadow:0 4px 20px rgba(240,165,0,.4); z-index:50;
+  display:flex; align-items:center; justify-content:center;
+  transition:all .2s;
+}
+.fab:active { transform:scale(.93); }
+.fab.hidden { display:none; }
+
+/* ══════════════════════════════════════
+   SCREEN: FINANCES
+══════════════════════════════════════ */
+.fin-header {
+  padding:16px; background:var(--surface); border-bottom:1px solid var(--border);
+  position:sticky; top:0; z-index:10;
+}
+.fin-balance { font-family:'Syne',sans-serif; font-size:32px; font-weight:800; }
+.fin-balance.positive { color:var(--green); }
+.fin-balance.negative { color:var(--red); }
+.fin-period { font-size:11px; color:var(--muted); margin-top:2px; }
+.fin-summary { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:12px 16px; }
+.fin-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px; }
+.fin-card .fc-label { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; font-family:'Syne',sans-serif; font-weight:600; }
+.fin-card .fc-val { font-family:'Syne',sans-serif; font-size:20px; font-weight:800; margin-top:4px; }
+.fin-section-title { padding:12px 16px 6px; font-family:'Syne',sans-serif; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); }
+.tx-item {
+  display:flex; align-items:center; gap:12px; padding:12px 16px;
+  border-bottom:1px solid rgba(38,38,58,.5); cursor:pointer; transition:background .1s;
+}
+.tx-item:active { background:var(--surface2); }
+.tx-icon { width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+.tx-info { flex:1; }
+.tx-label { font-weight:500; font-size:13px; }
+.tx-cat { font-size:11px; color:var(--muted); margin-top:1px; }
+.tx-amount { font-family:'Syne',sans-serif; font-size:15px; font-weight:700; }
+.tx-amount.income { color:var(--green); }
+.tx-amount.expense { color:var(--red); }
+.tx-date { font-size:10px; color:var(--muted2); margin-top:2px; text-align:right; }
+.empty-state { padding:48px 24px; text-align:center; color:var(--muted); }
+.empty-state .es-icon { font-size:48px; margin-bottom:12px; }
+.empty-state p { font-size:13px; line-height:1.6; }
+
+/* ══════════════════════════════════════
+   SCREEN: FOCUS
+══════════════════════════════════════ */
+.focus-wrap { display:flex; flex-direction:column; align-items:center; padding:24px 16px; gap:24px; min-height:100%; }
+.focus-mode-tabs { display:flex; gap:0; background:var(--surface2); border-radius:10px; padding:3px; }
+.fmode-btn { padding:7px 16px; border-radius:8px; border:none; background:none; color:var(--muted); font-family:'Syne',sans-serif; font-size:11px; font-weight:700; cursor:pointer; transition:all .2s; }
+.fmode-btn.active { background:var(--surface3); color:var(--text); }
+.timer-ring-wrap { position:relative; width:220px; height:220px; }
+.timer-ring-wrap svg { transform:rotate(-90deg); }
+.timer-ring-bg { fill:none; stroke:var(--surface2); stroke-width:10; }
+.timer-ring-fill { fill:none; stroke:var(--accent); stroke-width:10; stroke-linecap:round; transition:stroke-dashoffset .5s linear; }
+.timer-display {
+  position:absolute; inset:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+}
+.timer-time { font-family:'Syne',sans-serif; font-size:42px; font-weight:800; line-height:1; }
+.timer-label { font-size:11px; color:var(--muted); margin-top:4px; text-transform:uppercase; letter-spacing:.5px; font-family:'Syne',sans-serif; font-weight:600; }
+.timer-controls { display:flex; gap:12px; }
+.tc-btn {
+  width:56px; height:56px; border-radius:16px; border:none;
+  font-size:22px; display:flex; align-items:center; justify-content:center; transition:all .15s;
+}
+.tc-btn:active { transform:scale(.93); }
+.tc-play { background:var(--accent); color:#000; width:68px; height:68px; border-radius:20px; font-size:26px; box-shadow:0 4px 20px rgba(240,165,0,.35); }
+.tc-reset { background:var(--surface2); color:var(--muted); }
+.tc-skip { background:var(--surface2); color:var(--muted); }
+.focus-stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; width:100%; }
+.fs-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:12px; text-align:center; }
+.fs-val { font-family:'Syne',sans-serif; font-size:20px; font-weight:800; color:var(--accent); }
+.fs-label { font-size:10px; color:var(--muted); margin-top:2px; text-transform:uppercase; letter-spacing:.3px; }
+.focus-settings { width:100%; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px; }
+.focus-settings h4 { font-family:'Syne',sans-serif; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); margin-bottom:12px; }
+.fs-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.fs-row:last-child { margin-bottom:0; }
+.fs-row-label { font-size:12px; color:var(--text); }
+.fs-stepper { display:flex; align-items:center; gap:8px; }
+.fss-btn { width:28px; height:28px; border-radius:7px; border:none; background:var(--surface2); color:var(--text); font-size:16px; display:flex; align-items:center; justify-content:center; }
+.fss-val { font-family:'Syne',sans-serif; font-size:13px; font-weight:700; min-width:36px; text-align:center; }
+
+/* ══════════════════════════════════════
+   SCREEN: PARAMÈTRES
+══════════════════════════════════════ */
+.settings-list { padding:8px 0; }
+.settings-section { padding:12px 16px 6px; font-family:'Syne',sans-serif; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); }
+.settings-item {
+  display:flex; align-items:center; gap:12px; padding:14px 16px;
+  border-bottom:1px solid rgba(38,38,58,.5); cursor:pointer; transition:background .1s;
+}
+.settings-item:active { background:var(--surface2); }
+.si-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+.si-info { flex:1; }
+.si-label { font-size:13px; font-weight:500; }
+.si-sub { font-size:11px; color:var(--muted); margin-top:1px; }
+.si-arrow { color:var(--muted2); font-size:14px; }
+.toggle { width:44px; height:26px; border-radius:13px; border:none; background:var(--surface2); position:relative; cursor:pointer; transition:background .2s; flex-shrink:0; }
+.toggle.on { background:var(--accent); }
+.toggle::after { content:''; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:transform .2s; }
+.toggle.on::after { transform:translateX(18px); }
+
+/* ══════════════════════════════════════
+   MODALS
+══════════════════════════════════════ */
+.overlay { position:fixed; inset:0; background:rgba(0,0,0,.75); z-index:200; display:none; align-items:flex-end; justify-content:center; backdrop-filter:blur(4px); }
+.overlay.open { display:flex; }
+.sheet {
+  background:var(--surface2); border-radius:20px 20px 0 0; padding:20px;
+  width:100%; max-width:500px; max-height:90vh; overflow-y:auto;
+  padding-bottom:max(20px, var(--safe-bottom));
+  animation:slideUp .25s ease;
+}
+@keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+.sheet-handle { width:36px; height:4px; border-radius:2px; background:var(--border2); margin:0 auto 16px; }
+.sheet h2 { font-family:'Syne',sans-serif; font-size:16px; font-weight:800; margin-bottom:16px; }
+.form-field { margin-bottom:13px; }
+.form-field label { display:block; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); margin-bottom:5px; font-family:'Syne',sans-serif; }
+.form-field input, .form-field select, .form-field textarea {
+  width:100%; background:var(--surface); border:1px solid var(--border2); border-radius:9px;
+  padding:11px 13px; color:var(--text); font-size:14px; outline:none; transition:border .15s;
+}
+.form-field input:focus, .form-field select:focus, .form-field textarea:focus { border-color:var(--accent); }
+.form-field select option { background:var(--surface2); }
+.form-field textarea { resize:none; height:72px; }
+.form-row-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.sheet-actions { display:flex; gap:8px; margin-top:16px; }
+.sheet-actions button { flex:1; padding:13px; border-radius:10px; border:none; font-family:'Syne',sans-serif; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; cursor:pointer; transition:all .15s; }
+.btn-confirm { background:var(--accent); color:#000; }
+.btn-confirm:active { background:var(--accent2); }
+.btn-cancel { background:var(--surface3); color:var(--muted); }
+.btn-delete-sheet { background:rgba(255,77,109,.15); color:var(--red); border:1px solid rgba(255,77,109,.3)!important; }
+.days-row { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+.day-pill { padding:5px 10px; border-radius:7px; background:var(--surface); border:1px solid var(--border2); font-size:11px; cursor:pointer; font-family:'Syne',sans-serif; font-weight:700; transition:all .15s; }
+.day-pill.sel { background:rgba(240,165,0,.2); border-color:var(--accent); color:var(--accent); }
+.repeat-row { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); margin-bottom:6px; }
+.repeat-row input { width:auto; }
+
+/* amount input styling */
+.amount-wrap { position:relative; }
+.amount-wrap input { padding-right:50px; font-size:18px; font-weight:700; font-family:'Syne',sans-serif; }
+.amount-currency { position:absolute; right:12px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:13px; font-weight:600; }
+.type-toggle { display:flex; gap:0; background:var(--surface); border-radius:9px; padding:3px; margin-bottom:13px; }
+.tt-btn { flex:1; padding:9px; border-radius:7px; border:none; font-family:'Syne',sans-serif; font-size:11px; font-weight:700; cursor:pointer; transition:all .2s; background:none; color:var(--muted); }
+.tt-btn.income.active { background:rgba(46,204,138,.2); color:var(--green); }
+.tt-btn.expense.active { background:rgba(255,77,109,.2); color:var(--red); }
+
+/* Reminder sheet */
+.reminder-item { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid rgba(38,38,58,.5); }
+.ri-info { flex:1; }
+.ri-label { font-size:13px; font-weight:500; }
+.ri-time { font-size:11px; color:var(--muted); }
+
+/* GCAL sheet */
+.gcal-opts { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; }
+.gcal-opt { border:1px solid var(--border2); border-radius:12px; padding:14px 10px; text-align:center; background:var(--surface); cursor:pointer; transition:all .2s; }
+.gcal-opt:active { border-color:var(--accent); background:rgba(240,165,0,.05); }
+.gcal-opt .go-icon { font-size:24px; margin-bottom:6px; }
+.gcal-opt .go-title { font-family:'Syne',sans-serif; font-size:11px; font-weight:700; color:var(--text); }
+.gcal-opt .go-desc { font-size:10px; color:var(--muted); margin-top:3px; line-height:1.4; }
+.gcal-steps { font-size:12px; color:var(--muted); line-height:2; background:var(--surface); border-radius:9px; padding:12px; margin:10px 0; }
+.gcal-steps b { color:var(--text); }
+.sync-progress { height:4px; background:var(--surface); border-radius:99px; overflow:hidden; margin-top:8px; display:none; }
+.sp-fill { height:100%; background:var(--blue); border-radius:99px; width:0%; transition:width .3s; }
+.sync-msg { font-size:12px; margin-top:8px; display:none; }
+.sync-msg.success { color:var(--green); }
+.sync-msg.error { color:var(--red); }
+.sync-msg.loading { color:var(--blue); }
+
+/* ══════════════════════════════════════
+   TOAST
+══════════════════════════════════════ */
+.toast {
+  position:fixed; bottom:calc(var(--nav-h) + 12px + var(--safe-bottom)); left:50%;
+  transform:translateX(-50%) translateY(20px); opacity:0;
+  background:var(--surface2); border:1px solid var(--border2); border-radius:10px;
+  padding:9px 18px; font-size:12px; z-index:500; white-space:nowrap;
+  transition:all .3s; pointer-events:none; box-shadow:0 4px 20px rgba(0,0,0,.5);
+}
+.toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
+.toast.success { border-color:var(--green); color:var(--green); }
+.toast.error { border-color:var(--red); color:var(--red); }
+
+/* ══════════════════════════════════════
+   INSTALL BANNER
+══════════════════════════════════════ */
+.install-banner {
+  position:fixed; bottom:calc(var(--nav-h) + 8px); left:8px; right:8px;
+  background:var(--surface2); border:1px solid var(--accent); border-radius:14px;
+  padding:14px 16px; z-index:100; display:none; align-items:center; gap:12px;
+  box-shadow:0 4px 24px rgba(240,165,0,.2);
+}
+.install-banner.show { display:flex; }
+.ib-text { flex:1; font-size:12px; color:var(--muted); line-height:1.5; }
+.ib-text b { color:var(--text); }
+.ib-btn { padding:8px 14px; border-radius:8px; border:none; background:var(--accent); color:#000; font-family:'Syne',sans-serif; font-size:10px; font-weight:700; white-space:nowrap; }
+.ib-close { color:var(--muted2); font-size:18px; background:none; border:none; padding:4px; }
+
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:99px; }
+</style>
+</head>
+<body>
+<div class="app" id="app" style="display:none">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="logo">Rafiki <span>App</span></div>
+    <div class="topbar-actions">
+      <div class="sync-dot" id="syncDot" title="Statut sync"></div>
+      <button class="icon-btn" onclick="openGcalSheet()" title="Google Agenda">📅</button>
+      <button class="icon-btn" onclick="openSettingsScreen()" title="Paramètres">⚙️</button>
+    </div>
+  </div>
+
+  <!-- WEEK NAV -->
+  <div class="week-nav" id="weekNav">
+    <button class="wn-btn" onclick="shiftWeek(-1)">‹</button>
+    <span class="wn-label" id="weekLabel"></span>
+    <button class="wn-today" onclick="goToday()">Aujourd'hui</button>
+    <button class="wn-btn" onclick="shiftWeek(1)">›</button>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- PLANNER -->
+    <div class="screen active" id="screen-planner">
+      <div class="cal-grid-wrap" id="calWrap">
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+    </div>
+
+    <!-- FINANCES -->
+    <div class="screen" id="screen-finances">
+      <div class="fin-header">
+        <div class="fin-period" id="finPeriod">Mai 2026</div>
+        <div class="fin-balance" id="finBalance">0 FCFA</div>
+      </div>
+      <div class="fin-summary">
+        <div class="fin-card">
+          <div class="fc-label">Revenus</div>
+          <div class="fc-val" id="finIncome" style="color:var(--green)">0</div>
+        </div>
+        <div class="fin-card">
+          <div class="fc-label">Dépenses</div>
+          <div class="fc-val" id="finExpense" style="color:var(--red)">0</div>
+        </div>
+      </div>
+      <div class="fin-section-title">Transactions</div>
+      <div id="txList"></div>
+    </div>
+
+    <!-- FOCUS -->
+    <div class="screen" id="screen-focus">
+      <div class="focus-wrap">
+        <div class="focus-mode-tabs">
+          <button class="fmode-btn active" onclick="setFocusMode('focus',this)">Focus</button>
+          <button class="fmode-btn" onclick="setFocusMode('short',this)">Courte pause</button>
+          <button class="fmode-btn" onclick="setFocusMode('long',this)">Longue pause</button>
+        </div>
+        <div class="timer-ring-wrap">
+          <svg width="220" height="220" viewBox="0 0 220 220">
+            <circle class="timer-ring-bg" cx="110" cy="110" r="100"/>
+            <circle class="timer-ring-fill" id="timerRing" cx="110" cy="110" r="100"
+              stroke-dasharray="628" stroke-dashoffset="0"/>
+          </svg>
+          <div class="timer-display">
+            <div class="timer-time" id="timerDisplay">25:00</div>
+            <div class="timer-label" id="timerLabel">Focus</div>
+          </div>
+        </div>
+        <div class="timer-controls">
+          <button class="tc-btn tc-reset" onclick="resetTimer()">↺</button>
+          <button class="tc-btn tc-play" id="playBtn" onclick="toggleTimer()">▶</button>
+          <button class="tc-btn tc-skip" onclick="skipTimer()">⏭</button>
+        </div>
+        <div class="focus-stats">
+          <div class="fs-card"><div class="fs-val" id="statToday">0</div><div class="fs-label">Aujourd'hui</div></div>
+          <div class="fs-card"><div class="fs-val" id="statWeek">0</div><div class="fs-label">Semaine</div></div>
+          <div class="fs-card"><div class="fs-val" id="statTotal">0h</div><div class="fs-label">Total</div></div>
+        </div>
+        <div class="focus-settings">
+          <h4>Paramètres</h4>
+          <div class="fs-row">
+            <span class="fs-row-label">🎯 Focus (min)</span>
+            <div class="fs-stepper">
+              <button class="fss-btn" onclick="adjTimer('focus',-5)">−</button>
+              <span class="fss-val" id="setFocus">25</span>
+              <button class="fss-btn" onclick="adjTimer('focus',5)">+</button>
+            </div>
+          </div>
+          <div class="fs-row">
+            <span class="fs-row-label">☕ Pause courte</span>
+            <div class="fs-stepper">
+              <button class="fss-btn" onclick="adjTimer('short',-1)">−</button>
+              <span class="fss-val" id="setShort">5</span>
+              <button class="fss-btn" onclick="adjTimer('short',1)">+</button>
+            </div>
+          </div>
+          <div class="fs-row">
+            <span class="fs-row-label">🛋 Pause longue</span>
+            <div class="fs-stepper">
+              <button class="fss-btn" onclick="adjTimer('long',-5)">−</button>
+              <span class="fss-val" id="setLong">15</span>
+              <button class="fss-btn" onclick="adjTimer('long',5)">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="screen" id="screen-settings">
+      <div class="settings-list">
+        <div class="settings-section">Compte</div>
+        <div class="settings-item">
+          <div class="si-icon" style="background:rgba(240,165,0,.15)">👤</div>
+          <div class="si-info"><div class="si-label" id="settingsUserEmail">—</div><div class="si-sub">Connecté</div></div>
+          <button style="padding:6px 12px;border-radius:7px;border:none;background:rgba(255,77,109,.15);color:var(--red);font-size:11px;font-family:'Syne',sans-serif;font-weight:700;" onclick="signOut()">Déconnexion</button>
+        </div>
+
+        <div class="settings-section">Rappels</div>
+        <div id="remindersList"></div>
+        <div class="settings-item" onclick="openAddReminderSheet()">
+          <div class="si-icon" style="background:rgba(46,204,138,.15)">➕</div>
+          <div class="si-info"><div class="si-label">Ajouter un rappel</div></div>
+          <span class="si-arrow">›</span>
+        </div>
+
+        <div class="settings-section">Données</div>
+        <div class="settings-item" onclick="exportAllData()">
+          <div class="si-icon" style="background:rgba(74,158,255,.15)">⬇️</div>
+          <div class="si-info"><div class="si-label">Exporter toutes les données</div><div class="si-sub">Backup complet JSON</div></div>
+          <span class="si-arrow">›</span>
+        </div>
+        <div class="settings-item" onclick="document.getElementById('importFile').click()">
+          <div class="si-icon" style="background:rgba(176,108,240,.15)">⬆️</div>
+          <div class="si-info"><div class="si-label">Importer des données</div><div class="si-sub">Restaurer un backup</div></div>
+          <span class="si-arrow">›</span>
+        </div>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+        <div class="settings-item" onclick="exportICS()">
+          <div class="si-icon" style="background:rgba(136,204,68,.15)">📆</div>
+          <div class="si-info"><div class="si-label">Exporter planning .ics</div><div class="si-sub">Compatible Google, Apple, Outlook</div></div>
+          <span class="si-arrow">›</span>
+        </div>
+
+        <div class="settings-section">Application</div>
+        <div class="settings-item">
+          <div class="si-icon" style="background:rgba(240,165,0,.15)">🔔</div>
+          <div class="si-info"><div class="si-label">Notifications</div><div class="si-sub" id="notifStatus">Non activées</div></div>
+          <button class="toggle" id="notifToggle" onclick="toggleNotifications()"></button>
+        </div>
+        <div class="settings-item">
+          <div class="si-icon" style="background:rgba(30,30,30,1)">ℹ️</div>
+          <div class="si-info"><div class="si-label">Version</div><div class="si-sub">Rafiki App v1.0 — Phase 1</div></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- .main -->
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" id="nav-planner" onclick="switchScreen('planner',this)">
+      <span class="nav-icon">📅</span>Planner
+    </button>
+    <button class="nav-item" id="nav-finances" onclick="switchScreen('finances',this)">
+      <span class="nav-icon">💰</span>Finances
+    </button>
+    <button class="nav-item" id="nav-focus" onclick="switchScreen('focus',this)">
+      <span class="nav-icon">🎯</span>Focus
+    </button>
+  </nav>
+
+</div><!-- .app -->
+
+<!-- AUTH SCREEN -->
+<div id="authScreen">
+  <div class="auth-screen">
+    <div>
+      <div class="auth-logo">Rafiki <span>App</span></div>
+      <div class="auth-sub" style="margin-top:8px">Planning · Finances · Focus<br>par Ibans — Rafiki Group</div>
+    </div>
+    <div class="auth-card">
+      <h2 id="authTitle">Connexion</h2>
+      <div class="field"><label>Email</label><input type="email" id="authEmail" placeholder="ibans@rafikigroup.com"></div>
+      <div class="field" id="authNameField" style="display:none"><label>Nom</label><input type="text" id="authName" placeholder="Ibans"></div>
+      <div class="field"><label>Mot de passe</label><input type="password" id="authPassword" placeholder="••••••••"></div>
+      <button class="btn-full btn-accent" id="authBtn" onclick="handleAuth()">Se connecter</button>
+      <div class="auth-switch"><span id="authSwitchText">Pas de compte ?</span> <a href="#" onclick="toggleAuthMode()"><span id="authSwitchLink">Créer un compte</span></a></div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);text-align:center;line-height:1.6">
+      Tes données sont stockées de façon sécurisée<br>et synchronisées sur tous tes appareils.
+    </div>
+  </div>
+</div>
+
+<!-- FAB -->
+<button class="fab" id="fab" onclick="onFabClick()">＋</button>
+
+<!-- ════════════ MODALS / SHEETS ════════════ -->
+
+<!-- Event Sheet -->
+<div class="overlay" id="evSheet">
+<div class="sheet">
+  <div class="sheet-handle"></div>
+  <h2 id="evSheetTitle">Nouveau créneau</h2>
+  <div class="form-field"><label>Titre</label><input type="text" id="evTitle" placeholder="Ex: Rafiki Builders — Deep Work"></div>
+  <div class="form-field"><label>Catégorie</label><select id="evCat"></select></div>
+  <div class="form-row-2">
+    <div class="form-field"><label>Début</label><input type="time" id="evStart" value="09:00"></div>
+    <div class="form-field"><label>Fin</label><input type="time" id="evEnd" value="11:00"></div>
+  </div>
+  <div class="form-field"><label>Note</label><textarea id="evDesc" placeholder="Objectifs, liens..."></textarea></div>
+  <div class="form-field">
+    <label class="repeat-row"><input type="checkbox" id="evRepeat" onchange="toggleRepeatUI()"> Répéter chaque semaine</label>
+    <div id="evRepeatDays" style="display:none">
+      <div class="days-row">
+        <div class="day-pill" data-d="0" onclick="toggleDayPill(this)">Lun</div>
+        <div class="day-pill" data-d="1" onclick="toggleDayPill(this)">Mar</div>
+        <div class="day-pill" data-d="2" onclick="toggleDayPill(this)">Mer</div>
+        <div class="day-pill" data-d="3" onclick="toggleDayPill(this)">Jeu</div>
+        <div class="day-pill" data-d="4" onclick="toggleDayPill(this)">Ven</div>
+        <div class="day-pill" data-d="5" onclick="toggleDayPill(this)">Sam</div>
+        <div class="day-pill" data-d="6" onclick="toggleDayPill(this)">Dim</div>
+      </div>
+    </div>
+  </div>
+  <div class="sheet-actions">
+    <button class="btn-cancel" onclick="closeSheet('evSheet')">Annuler</button>
+    <button class="btn-delete-sheet" id="evDeleteBtn" style="display:none" onclick="deleteCurrentEvent()">Supprimer</button>
+    <button class="btn-confirm" onclick="saveEvent()">Enregistrer</button>
+  </div>
+</div>
+</div>
+
+<!-- Transaction Sheet -->
+<div class="overlay" id="txSheet">
+<div class="sheet">
+  <div class="sheet-handle"></div>
+  <h2 id="txSheetTitle">Nouvelle transaction</h2>
+  <div class="type-toggle">
+    <button class="tt-btn income active" id="ttIncome" onclick="setTxType('income')">+ Revenu</button>
+    <button class="tt-btn expense" id="ttExpense" onclick="setTxType('expense')">− Dépense</button>
+  </div>
+  <div class="form-field">
+    <label>Montant (FCFA)</label>
+    <div class="amount-wrap">
+      <input type="number" id="txAmount" placeholder="0" min="0">
+      <span class="amount-currency">FCFA</span>
+    </div>
+  </div>
+  <div class="form-field"><label>Catégorie</label><select id="txCat"></select></div>
+  <div class="form-field"><label>Date</label><input type="date" id="txDate"></div>
+  <div class="form-field"><label>Note</label><input type="text" id="txNote" placeholder="Description..."></div>
+  <div class="sheet-actions">
+    <button class="btn-cancel" onclick="closeSheet('txSheet')">Annuler</button>
+    <button class="btn-delete-sheet" id="txDeleteBtn" style="display:none" onclick="deleteCurrentTx()">Supprimer</button>
+    <button class="btn-confirm" onclick="saveTx()">Enregistrer</button>
+  </div>
+</div>
+</div>
+
+<!-- Reminder Sheet -->
+<div class="overlay" id="reminderSheet">
+<div class="sheet">
+  <div class="sheet-handle"></div>
+  <h2>Nouveau rappel</h2>
+  <div class="form-field"><label>Libellé</label><input type="text" id="remLabel" placeholder="Ex: Réunion hebdo"></div>
+  <div class="form-row-2">
+    <div class="form-field"><label>Heure fixe</label><input type="time" id="remTime"></div>
+    <div class="form-field"><label>Ou avant créneau</label><select id="remOffset">
+      <option value="">—</option>
+      <option value="5">5 min avant</option>
+      <option value="10">10 min avant</option>
+      <option value="15">15 min avant</option>
+      <option value="30">30 min avant</option>
+      <option value="60">1h avant</option>
+    </select></div>
+  </div>
+  <div class="sheet-actions">
+    <button class="btn-cancel" onclick="closeSheet('reminderSheet')">Annuler</button>
+    <button class="btn-confirm" onclick="saveReminder()">Ajouter</button>
+  </div>
+</div>
+</div>
+
+<!-- Google Agenda Sheet -->
+<div class="overlay" id="gcalSheet">
+<div class="sheet">
+  <div class="sheet-handle"></div>
+  <h2>📅 Google Agenda</h2>
+  <div class="gcal-opts">
+    <div class="gcal-opt" onclick="showGcalSection('ics')">
+      <div class="go-icon">⬇️</div>
+      <div class="go-title">Exporter .ics</div>
+      <div class="go-desc">Import manuel dans n'importe quel agenda</div>
+    </div>
+    <div class="gcal-opt" onclick="showGcalSection('sync')">
+      <div class="go-icon">🔄</div>
+      <div class="go-title">Sync auto</div>
+      <div class="go-desc">Envoi direct vers Google Calendar</div>
+    </div>
+  </div>
+
+  <div id="gcalIcsSection" style="display:none">
+    <div class="gcal-steps">
+      <b>1.</b> Clique Exporter .ics<br>
+      <b>2.</b> Ouvre calendar.google.com<br>
+      <b>3.</b> ⚙️ Paramètres → Importer et exporter<br>
+      <b>4.</b> Importer → sélectionne le fichier ✅
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-cancel" onclick="hideGcalSections()">Retour</button>
+      <button class="btn-confirm" onclick="exportICS();showToast('⬇ Fichier téléchargé','success')">⬇ Exporter .ics</button>
+    </div>
+  </div>
+
+  <div id="gcalSyncSection" style="display:none">
+    <div class="form-field" style="margin-top:8px">
+      <label>Google OAuth Client ID</label>
+      <input type="text" id="gcalClientId" placeholder="xxxxxxx.apps.googleusercontent.com">
+    </div>
+    <div class="sync-progress" id="syncProgress"><div class="sp-fill" id="syncFill"></div></div>
+    <div class="sync-msg" id="syncMsg"></div>
+    <div class="sheet-actions">
+      <button class="btn-cancel" onclick="hideGcalSections()">Retour</button>
+      <button class="btn-confirm" style="background:var(--blue);color:#fff" onclick="startGoogleAuth()">🔐 Autoriser Google</button>
+      <button class="btn-confirm" id="btnSyncNow" style="display:none" onclick="syncToGoogle()">🔄 Synchroniser</button>
+    </div>
+  </div>
+
+  <div class="sheet-actions" id="gcalDefaultActions">
+    <button class="btn-cancel" onclick="closeSheet('gcalSheet')">Fermer</button>
+  </div>
+</div>
+</div>
+
+<!-- Install Banner -->
+<div class="install-banner" id="installBanner">
+  <div class="ib-text"><b>Installer Rafiki App</b><br>Ajoute l'app sur ton écran d'accueil pour l'utiliser comme une vraie application.</div>
+  <button class="ib-btn" onclick="installPWA()">Installer</button>
+  <button class="ib-close" onclick="document.getElementById('installBanner').classList.remove('show')">✕</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- SUPABASE SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+<script>
+// ══════════════════════════════════════════════════════
+// SUPABASE CONFIG
+// ══════════════════════════════════════════════════════
+const SUPABASE_URL = 'https://zzgdilnyomztxqmmzudk.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp6Z2RpbG55b216dHhxbW16dWRrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2MTg0NTUsImV4cCI6MjA5NDE5NDQ1NX0.qP1yt0NiQl0LDDPlmUpZjTngBkKrcl8BabeiiSp3jxQ';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ══════════════════════════════════════════════════════
+// CONSTANTS
+// ══════════════════════════════════════════════════════
+const DAYS_SHORT = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+const HOUR_START = 6, HOUR_END = 26, SLOT_PX = 52;
+const CATS = [
+  {id:'builders', label:'Rafiki Builders', color:'#4a9eff', cls:'c-builders'},
+  {id:'digital',  label:'Rafiki Digital',  color:'#e05c2a', cls:'c-digital'},
+  {id:'akilio',   label:'AKILIO',          color:'#ff4d6d', cls:'c-akilio'},
+  {id:'formation',label:'Formation',       color:'#f0a500', cls:'c-formation'},
+  {id:'certif',   label:'Certification',   color:'#88cc44', cls:'c-certif'},
+  {id:'prayer',   label:'Prière',          color:'#b06cf0', cls:'c-prayer'},
+  {id:'jumuah',   label:'Jumuah',          color:'#ddcc00', cls:'c-jumuah'},
+  {id:'routine',  label:'Routine',         color:'#2ecc8a', cls:'c-routine'},
+  {id:'lecture',  label:'Lecture',         color:'#1bc8c8', cls:'c-lecture'},
+  {id:'transport',label:'Transport',       color:'#556677', cls:'c-transport'},
+  {id:'pause',    label:'Pause / Repas',   color:'#444444', cls:'c-pause'},
+];
+const FIN_CATS_DEFAULT = [
+  {id:'fc1',label:'💼 Formation',type:'income',color:'#f0a500'},
+  {id:'fc2',label:'🏗 Rafiki Builders',type:'income',color:'#4a9eff'},
+  {id:'fc3',label:'🎯 Rafiki Digital',type:'income',color:'#e05c2a'},
+  {id:'fc4',label:'🚀 AKILIO',type:'both',color:'#ff4d6d'},
+  {id:'fc5',label:'🏠 Personnel',type:'expense',color:'#b06cf0'},
+  {id:'fc6',label:'📦 Charges fixes',type:'expense',color:'#666'},
+  {id:'fc7',label:'📱 Outils & Abonnements',type:'expense',color:'#1bc8c8'},
+];
+const DEFAULT_REMINDERS = [
+  {id:'r1',label:'Routine du matin 🌅',time:'07:00',enabled:true},
+  {id:'r2',label:'Rappel avant créneau ⏰',offset:15,enabled:true},
+  {id:'r3',label:'Fajr 🕌',time:'05:00',enabled:true},
+  {id:'r4',label:'Dhuhr 🕌',time:'13:00',enabled:true},
+  {id:'r5',label:'Asr 🕌',time:'14:15',enabled:true},
+  {id:'r6',label:'Maghrib 🕌',time:'19:00',enabled:true},
+  {id:'r7',label:'Isha 🕌',time:'23:30',enabled:true},
+];
+
+// ══════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════
+let currentUser = null;
+let weekOffset = 0;
+let events = [], transactions = [], reminders = [...DEFAULT_REMINDERS];
+let editingEvId = null, editingTxId = null;
+let pendingDay = 0, pendingHour = 9, pendingMin = 0;
+let currentScreen = 'planner';
+let txType = 'income';
+let googleToken = null;
+let deferredInstallPrompt = null;
+
+// Focus state
+let focusMode = 'focus'; // focus | short | long
+let focusSettings = {focus:25, short:5, long:15};
+let timerRunning = false, timerSeconds = 0, timerTotal = 0, timerInterval = null;
+let sessionsToday = 0, sessionsWeek = 0, totalFocusMin = 0;
+
+function genId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function getCat(id){ return CATS.find(c=>c.id===id)||CATS[0]; }
+function pad(n){ return String(n).padStart(2,'0'); }
+function timeToH(h,m){ return h+m/60; }
+function hToY(h){ return (h-HOUR_START)*SLOT_PX; }
+
+// ══════════════════════════════════════════════════════
+// LOCAL STORAGE
+// ══════════════════════════════════════════════════════
+function saveLocal(key, data){ try{ localStorage.setItem('rafiki_'+key, JSON.stringify(data)); }catch(e){} }
+function loadLocal(key){ try{ const d=localStorage.getItem('rafiki_'+key); return d?JSON.parse(d):null; }catch(e){ return null; } }
+
+// ══════════════════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════════════════
+let authMode = 'login';
+function toggleAuthMode(){
+  authMode = authMode==='login'?'register':'login';
+  document.getElementById('authTitle').textContent = authMode==='login'?'Connexion':'Créer un compte';
+  document.getElementById('authBtn').textContent = authMode==='login'?'Se connecter':'S\'inscrire';
+  document.getElementById('authSwitchText').textContent = authMode==='login'?'Pas de compte ?':'Déjà un compte ?';
+  document.getElementById('authSwitchLink').textContent = authMode==='login'?'Créer un compte':'Se connecter';
+  document.getElementById('authNameField').style.display = authMode==='register'?'block':'none';
+}
+async function handleAuth(){
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  if(!email||!password){ showToast('⚠ Remplis tous les champs','error'); return; }
+  document.getElementById('authBtn').textContent = '...';
+  try{
+    let res;
+    if(authMode==='login'){
+      res = await sb.auth.signInWithPassword({email,password});
+    } else {
+      res = await sb.auth.signUp({email,password});
+    }
+    if(res.error) throw res.error;
+    showToast('✓ Connecté','success');
+  } catch(e){
+    showToast('⚠ '+e.message,'error');
+    document.getElementById('authBtn').textContent = authMode==='login'?'Se connecter':'S\'inscrire';
+  }
+}
+async function signOut(){
+  await sb.auth.signOut();
+  saveLocal('events',[]);
+  saveLocal('transactions',[]);
+  currentUser = null;
+  document.getElementById('app').style.display='none';
+  document.getElementById('authScreen').style.display='block';
+}
+
+// ══════════════════════════════════════════════════════
+// SUPABASE SYNC
+// ══════════════════════════════════════════════════════
+function setSyncStatus(status){
+  const dot = document.getElementById('syncDot');
+  dot.className = 'sync-dot '+(status==='online'?'online':status==='syncing'?'syncing':'');
+}
+
+async function syncEvents(){
+  if(!currentUser) return;
+  setSyncStatus('syncing');
+  try{
+    const {data,error} = await sb.from('events').select('*').eq('user_id',currentUser.id);
+    if(error) throw error;
+    if(data && data.length>0){
+      events = data.map(r=>({
+        id:r.id, title:r.title, cat:r.cat, sh:r.sh, sm:r.sm, eh:r.eh, em:r.em,
+        desc:r.desc||'', repeat:r.repeat, days:r.days||[], weekOffset:r.week_offset
+      }));
+    } else if(events.length===0){
+      await pushDefaultEvents();
+    }
+    saveLocal('events', events);
+    setSyncStatus('online');
+  } catch(e){ setSyncStatus(''); }
+}
+
+async function pushDefaultEvents(){
+  const defaultEvs = getDefaultEvents();
+  events = defaultEvs;
+  const rows = defaultEvs.map(ev=>({
+    id:ev.id, user_id:currentUser.id, title:ev.title, cat:ev.cat,
+    sh:ev.sh, sm:ev.sm, eh:ev.eh, em:ev.em, desc:ev.desc||'',
+    repeat:ev.repeat, days:ev.days, week_offset:ev.weekOffset||null
+  }));
+  await sb.from('events').insert(rows);
+  saveLocal('events', events);
+}
+
+async function upsertEvent(ev){
+  if(!currentUser) return;
+  const row = {id:ev.id,user_id:currentUser.id,title:ev.title,cat:ev.cat,sh:ev.sh,sm:ev.sm,eh:ev.eh,em:ev.em,desc:ev.desc||'',repeat:ev.repeat,days:ev.days,week_offset:ev.weekOffset||null};
+  await sb.from('events').upsert(row);
+  saveLocal('events',events);
+}
+
+async function deleteEventDb(id){
+  if(!currentUser) return;
+  await sb.from('events').delete().eq('id',id);
+  saveLocal('events',events);
+}
+
+async function syncTransactions(){
+  if(!currentUser) return;
+  try{
+    const {data} = await sb.from('transactions').select('*').eq('user_id',currentUser.id).order('date',{ascending:false});
+    if(data){ transactions = data.map(r=>({id:r.id,amount:r.amount,type:r.type,category:r.category,note:r.note||'',date:r.date})); }
+    saveLocal('transactions',transactions);
+  } catch(e){}
+}
+
+async function upsertTransaction(tx){
+  if(!currentUser) return;
+  const row={id:tx.id,user_id:currentUser.id,amount:tx.amount,type:tx.type,category:tx.category,note:tx.note||'',date:tx.date};
+  await sb.from('transactions').upsert(row);
+  saveLocal('transactions',transactions);
+}
+
+async function deleteTxDb(id){
+  if(!currentUser) return;
+  await sb.from('transactions').delete().eq('id',id);
+  saveLocal('transactions',transactions);
+}
+
+// ══════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════
+async function init(){
+  // Try local cache first
+  const localEvs = loadLocal('events');
+  const localTxs = loadLocal('transactions');
+  if(localEvs) events = localEvs;
+  if(localTxs) transactions = localTxs;
+
+  const localFocus = loadLocal('focus');
+  if(localFocus){ focusSettings=localFocus.settings||focusSettings; sessionsToday=localFocus.today||0; sessionsWeek=localFocus.week||0; totalFocusMin=localFocus.total||0; }
+
+  const localReminders = loadLocal('reminders');
+  if(localReminders) reminders = localReminders;
+
+  buildCatSelect();
+  buildTxCatSelect();
+  initTimer();
+  renderFocusStats();
+
+  // Auth state
+  const {data:{session}} = await sb.auth.getSession();
+  if(session){ await onLogin(session.user); }
+  else { showAuth(); }
+
+  sb.auth.onAuthStateChange(async(_,session)=>{
+    if(session){ await onLogin(session.user); }
+    else { showAuth(); }
+  });
+
+  // PWA
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('/sw.js').catch(()=>{});
+  }
+  window.addEventListener('beforeinstallprompt',e=>{
+    e.preventDefault(); deferredInstallPrompt=e;
+    document.getElementById('installBanner').classList.add('show');
+  });
+}
+
+async function onLogin(user){
+  currentUser = user;
+  document.getElementById('settingsUserEmail').textContent = user.email;
+  document.getElementById('authScreen').style.display='none';
+  document.getElementById('app').style.display='flex';
+  setSyncStatus('syncing');
+  await Promise.all([syncEvents(), syncTransactions()]);
+  setSyncStatus('online');
+  renderCalendar();
+  renderTransactions();
+  renderReminders();
+  scheduleReminders();
+}
+function showAuth(){
+  document.getElementById('authScreen').style.display='block';
+  document.getElementById('app').style.display='none';
+}
+
+// ══════════════════════════════════════════════════════
+// SCREEN SWITCHING
+// ══════════════════════════════════════════════════════
+function switchScreen(name, btn){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  btn.classList.add('active');
+  currentScreen = name;
+  document.getElementById('weekNav').classList.toggle('hidden', name!=='planner');
+  document.getElementById('fab').classList.toggle('hidden', name==='focus'||name==='settings');
+  if(name==='finances') renderTransactions();
+}
+function openSettingsScreen(){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('screen-settings').classList.add('active');
+  currentScreen='settings';
+  document.getElementById('weekNav').classList.add('hidden');
+  document.getElementById('fab').classList.add('hidden');
+}
+function onFabClick(){
+  if(currentScreen==='planner') openEvSheet();
+  else if(currentScreen==='finances') openTxSheet();
+}
+
+// ══════════════════════════════════════════════════════
+// CALENDAR RENDER
+// ══════════════════════════════════════════════════════
+function getWeekDays(){
+  const mon=new Date(); const day=mon.getDay();
+  mon.setDate(mon.getDate()+(day===0?-6:1-day)+weekOffset*7); mon.setHours(0,0,0,0);
+  return Array.from({length:7},(_,i)=>{const d=new Date(mon);d.setDate(d.getDate()+i);return d;});
+}
+function isToday(d){const n=new Date();return d.getDate()===n.getDate()&&d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear();}
+function formatDate(d){return d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});}
+function shiftWeek(n){weekOffset+=n;renderCalendar();}
+function goToday(){weekOffset=0;renderCalendar();}
+
+function renderCalendar(){
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+  const days = getWeekDays();
+  document.getElementById('weekLabel').textContent=`${formatDate(days[0])} – ${formatDate(days[6])}`;
+
+  const totalRows = (HOUR_END-HOUR_START)*2;
+  grid.style.gridTemplateRows=`40px repeat(${totalRows},${SLOT_PX/2}px)`;
+
+  // Corner
+  const corner=document.createElement('div');corner.className='cg-corner';corner.style.cssText='grid-row:1;grid-column:1;';grid.appendChild(corner);
+
+  // Day headers
+  days.forEach((d,i)=>{
+    const el=document.createElement('div');
+    el.className='cg-day'+(isToday(d)?' today':'');
+    el.style.cssText=`grid-row:1;grid-column:${i+2};`;
+    el.innerHTML=`<span class="cd-date">${d.getDate()}</span>${DAYS_SHORT[i]}`;
+    grid.appendChild(el);
+  });
+
+  // Time + cells
+  for(let h=HOUR_START;h<HOUR_END;h++){
+    const lbl=document.createElement('div');lbl.className='cg-time';
+    lbl.style.cssText=`grid-row:${(h-HOUR_START)*2+2};grid-column:1;grid-row-end:span 2;`;
+    lbl.textContent=h<24?`${h}h`:`${h-24}h`;grid.appendChild(lbl);
+    for(let di=0;di<7;di++){
+      [0,30].forEach((m,mi)=>{
+        const c=document.createElement('div');c.className='cg-cell'+(m===30?' half':'');
+        c.style.cssText=`grid-row:${(h-HOUR_START)*2+2+mi};grid-column:${di+2};`;
+        c.dataset.day=di;c.dataset.hour=h;c.dataset.min=m;
+        c.addEventListener('click',e=>{if(e.target===c){pendingDay=di;pendingHour=h;pendingMin=m;openEvSheet();}});
+        grid.appendChild(c);
+      });
+    }
+  }
+
+  // Event overlays
+  days.forEach((_,di)=>{
+    const col=document.createElement('div');col.className='cg-col';
+    col.style.cssText=`grid-row:2/${totalRows+2};grid-column:${di+2};`;
+    grid.appendChild(col);
+    getEventsForDay(di).forEach(ev=>{
+      const sh=timeToH(ev.sh,ev.sm),eh=timeToH(ev.eh,ev.em),dur=eh-sh;
+      if(dur<=0)return;
+      const cat=getCat(ev.cat);
+      const el=document.createElement('div');el.className=`ev ${cat.cls}`;
+      el.style.cssText=`top:${hToY(sh)}px;height:${Math.max(dur*SLOT_PX-3,18)}px;pointer-events:all;`;
+      const dh=Math.floor(dur),dm=Math.round((dur%1)*60);
+      const durStr=dh>0?(dm>0?`${dh}h${dm}`:`${dh}h`):`${dm}min`;
+      el.innerHTML=`<div class="ev-title">${ev.title}</div><div class="ev-time">${pad(ev.sh)}:${pad(ev.sm)}–${pad(ev.eh)}:${pad(ev.em)} · ${durStr}</div>`;
+      el.addEventListener('click',()=>editEvent(ev.id));
+      col.appendChild(el);
+    });
+  });
+
+  // Now line
+  const nl=document.getElementById('nowLine')||document.createElement('div');
+  if(weekOffset===0){
+    const now=new Date();const di=(now.getDay()+6)%7;const h=now.getHours()+now.getMinutes()/60;
+    if(h>=HOUR_START&&h<HOUR_END){
+      const wrap=document.getElementById('calWrap');const colW=(wrap.offsetWidth-44)/7;
+      nl.className='now-line';nl.innerHTML='<div class="now-dot"></div>';
+      nl.style.cssText=`top:${40+hToY(h)}px;left:${44+di*colW}px;width:${colW}px;`;
+      if(!nl.parentNode)grid.appendChild(nl);
+    }
+  } else if(nl.parentNode){ nl.remove(); }
+
+  setTimeout(()=>{document.getElementById('calWrap').scrollTop=(7-HOUR_START)*SLOT_PX+40;},50);
+}
+
+function getEventsForDay(di){
+  return events.filter(ev=>ev.repeat?ev.days.includes(di):ev.days[0]===di&&(ev.weekOffset===weekOffset||ev.weekOffset===undefined));
+}
+
+// ══════════════════════════════════════════════════════
+// EVENT SHEET
+// ══════════════════════════════════════════════════════
+function buildCatSelect(){
+  const sel=document.getElementById('evCat');sel.innerHTML='';
+  CATS.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.label;sel.appendChild(o);});
+}
+function openEvSheet(){ editingEvId=null; document.getElementById('evSheetTitle').textContent='Nouveau créneau'; document.getElementById('evTitle').value=''; document.getElementById('evCat').value='builders'; document.getElementById('evStart').value=`${pad(pendingHour%24)}:${pad(pendingMin)}`; document.getElementById('evEnd').value=`${pad((pendingHour+2)%24)}:${pad(pendingMin)}`; document.getElementById('evDesc').value=''; document.getElementById('evRepeat').checked=false; document.getElementById('evRepeatDays').style.display='none'; document.getElementById('evDeleteBtn').style.display='none'; document.querySelectorAll('.day-pill').forEach(p=>p.classList.remove('sel')); document.querySelector(`.day-pill[data-d="${pendingDay}"]`)?.classList.add('sel'); openSheet('evSheet'); }
+function editEvent(id){ const ev=events.find(e=>e.id===id);if(!ev)return; editingEvId=id;pendingDay=ev.days[0]||0; document.getElementById('evSheetTitle').textContent='Modifier'; document.getElementById('evTitle').value=ev.title; document.getElementById('evCat').value=ev.cat; document.getElementById('evStart').value=`${pad(ev.sh)}:${pad(ev.sm)}`; document.getElementById('evEnd').value=`${pad(ev.eh)}:${pad(ev.em)}`; document.getElementById('evDesc').value=ev.desc||''; document.getElementById('evRepeat').checked=ev.repeat; document.getElementById('evRepeatDays').style.display=ev.repeat?'flex':'none'; document.getElementById('evDeleteBtn').style.display='block'; document.querySelectorAll('.day-pill').forEach(p=>p.classList.toggle('sel',ev.days.includes(parseInt(p.dataset.d)))); openSheet('evSheet'); }
+function toggleRepeatUI(){ document.getElementById('evRepeatDays').style.display=document.getElementById('evRepeat').checked?'flex':'none'; }
+function toggleDayPill(el){ el.classList.toggle('sel'); }
+async function saveEvent(){
+  const title=document.getElementById('evTitle').value.trim();
+  if(!title){showToast('⚠ Titre requis','error');return;}
+  const cat=document.getElementById('evCat').value;
+  const [sh,sm]=document.getElementById('evStart').value.split(':').map(Number);
+  const [eh,em]=document.getElementById('evEnd').value.split(':').map(Number);
+  if(timeToH(eh,em)<=timeToH(sh,sm)){showToast('⚠ Fin après début','error');return;}
+  const desc=document.getElementById('evDesc').value;
+  const repeat=document.getElementById('evRepeat').checked;
+  const days=repeat?[...document.querySelectorAll('.day-pill.sel')].map(p=>parseInt(p.dataset.d)):[pendingDay];
+  if(repeat&&days.length===0){showToast('⚠ Sélectionne un jour','error');return;}
+  if(editingEvId){
+    const idx=events.findIndex(e=>e.id===editingEvId);
+    if(idx!==-1){events[idx]={...events[idx],title,cat,sh,sm,eh,em,desc,repeat,days};await upsertEvent(events[idx]);}
+  } else {
+    const ev={id:genId(),title,cat,sh,sm,eh,em,desc,repeat,days,weekOffset:repeat?undefined:weekOffset};
+    events.push(ev);await upsertEvent(ev);
+  }
+  closeSheet('evSheet');renderCalendar();showToast(editingEvId?'✓ Modifié':'✓ Ajouté','success');
+}
+async function deleteCurrentEvent(){ if(!editingEvId)return; events=events.filter(e=>e.id!==editingEvId); await deleteEventDb(editingEvId); closeSheet('evSheet');renderCalendar();showToast('🗑 Supprimé'); }
+
+// ══════════════════════════════════════════════════════
+// FINANCES
+// ══════════════════════════════════════════════════════
+function buildTxCatSelect(){
+  const sel=document.getElementById('txCat');sel.innerHTML='';
+  FIN_CATS_DEFAULT.forEach(c=>{const o=document.createElement('option');o.value=c.label;o.textContent=c.label;sel.appendChild(o);});
+}
+function setTxType(type){
+  txType=type;
+  document.getElementById('ttIncome').classList.toggle('active',type==='income');
+  document.getElementById('ttExpense').classList.toggle('active',type==='expense');
+}
+function openTxSheet(){ editingTxId=null; setTxType('income'); document.getElementById('txSheetTitle').textContent='Nouvelle transaction'; document.getElementById('txAmount').value=''; document.getElementById('txCat').value=FIN_CATS_DEFAULT[0].label; document.getElementById('txDate').value=new Date().toISOString().slice(0,10); document.getElementById('txNote').value=''; document.getElementById('txDeleteBtn').style.display='none'; openSheet('txSheet'); }
+function editTx(id){ const tx=transactions.find(t=>t.id===id);if(!tx)return; editingTxId=id; setTxType(tx.type); document.getElementById('txSheetTitle').textContent='Modifier'; document.getElementById('txAmount').value=tx.amount; document.getElementById('txCat').value=tx.category; document.getElementById('txDate').value=tx.date; document.getElementById('txNote').value=tx.note||''; document.getElementById('txDeleteBtn').style.display='block'; openSheet('txSheet'); }
+async function saveTx(){
+  const amount=parseFloat(document.getElementById('txAmount').value);
+  if(!amount||amount<=0){showToast('⚠ Montant invalide','error');return;}
+  const category=document.getElementById('txCat').value;
+  const date=document.getElementById('txDate').value;
+  const note=document.getElementById('txNote').value;
+  if(editingTxId){
+    const idx=transactions.findIndex(t=>t.id===editingTxId);
+    if(idx!==-1){transactions[idx]={...transactions[idx],amount,type:txType,category,date,note};await upsertTransaction(transactions[idx]);}
+  } else {
+    const tx={id:genId(),amount,type:txType,category,date,note};
+    transactions.push(tx);await upsertTransaction(tx);
+  }
+  closeSheet('txSheet');renderTransactions();showToast('✓ Transaction enregistrée','success');
+}
+async function deleteCurrentTx(){ if(!editingTxId)return; transactions=transactions.filter(t=>t.id!==editingTxId); await deleteTxDb(editingTxId); closeSheet('txSheet');renderTransactions();showToast('🗑 Supprimé'); }
+
+function renderTransactions(){
+  const now=new Date();
+  const month=now.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  document.getElementById('finPeriod').textContent=month.charAt(0).toUpperCase()+month.slice(1);
+  const monthStr=now.toISOString().slice(0,7);
+  const monthTx=transactions.filter(t=>t.date&&t.date.startsWith(monthStr));
+  let income=0,expense=0;
+  monthTx.forEach(t=>{if(t.type==='income')income+=Number(t.amount);else expense+=Number(t.amount);});
+  const balance=income-expense;
+  const balEl=document.getElementById('finBalance');
+  balEl.textContent=`${balance.toLocaleString('fr-FR')} FCFA`;
+  balEl.className='fin-balance '+(balance>=0?'positive':'negative');
+  document.getElementById('finIncome').textContent=income.toLocaleString('fr-FR')+' FCFA';
+  document.getElementById('finExpense').textContent=expense.toLocaleString('fr-FR')+' FCFA';
+
+  const list=document.getElementById('txList');
+  if(transactions.length===0){
+    list.innerHTML=`<div class="empty-state"><div class="es-icon">💰</div><p>Aucune transaction.<br>Clique + pour en ajouter une.</p></div>`;
+    return;
+  }
+  const sorted=[...transactions].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  list.innerHTML=sorted.map(tx=>{
+    const cat=FIN_CATS_DEFAULT.find(c=>c.label===tx.category)||{color:'#666',label:tx.category};
+    const sign=tx.type==='income'?'+':'−';
+    const dateStr=new Date(tx.date).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+    return `<div class="tx-item" onclick="editTx('${tx.id}')">
+      <div class="tx-icon" style="background:${cat.color}22">${cat.label.slice(0,2)}</div>
+      <div class="tx-info"><div class="tx-label">${tx.note||tx.category}</div><div class="tx-cat">${tx.category}</div></div>
+      <div><div class="tx-amount ${tx.type}">${sign}${Number(tx.amount).toLocaleString('fr-FR')} FCFA</div><div class="tx-date">${dateStr}</div></div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════
+// FOCUS / POMODORO
+// ══════════════════════════════════════════════════════
+function initTimer(){ focusMode='focus'; timerTotal=focusSettings.focus*60; timerSeconds=timerTotal; updateTimerDisplay(); }
+function setFocusMode(mode, btn){ focusMode=mode; document.querySelectorAll('.fmode-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); resetTimer(); }
+function adjTimer(key, delta){
+  focusSettings[key]=Math.max(1, focusSettings[key]+delta);
+  document.getElementById('set'+key.charAt(0).toUpperCase()+key.slice(1)).textContent=focusSettings[key];
+  saveLocal('focus',{settings:focusSettings,today:sessionsToday,week:sessionsWeek,total:totalFocusMin});
+  if(focusMode===key||(!timerRunning)) resetTimer();
+}
+function resetTimer(){ if(timerInterval){clearInterval(timerInterval);timerInterval=null;timerRunning=false;} timerTotal=focusSettings[focusMode]*60; timerSeconds=timerTotal; document.getElementById('playBtn').textContent='▶'; updateTimerDisplay(); }
+function toggleTimer(){
+  if(timerRunning){ clearInterval(timerInterval);timerInterval=null;timerRunning=false;document.getElementById('playBtn').textContent='▶'; }
+  else { timerRunning=true;document.getElementById('playBtn').textContent='⏸'; timerInterval=setInterval(tickTimer,1000); }
+}
+function tickTimer(){
+  timerSeconds--;
+  updateTimerDisplay();
+  if(timerSeconds<=0){ clearInterval(timerInterval);timerInterval=null;timerRunning=false; onTimerComplete(); }
+}
+function onTimerComplete(){
+  document.getElementById('playBtn').textContent='▶';
+  if(focusMode==='focus'){ sessionsToday++;sessionsWeek++;totalFocusMin+=focusSettings.focus; }
+  saveLocal('focus',{settings:focusSettings,today:sessionsToday,week:sessionsWeek,total:totalFocusMin});
+  renderFocusStats();
+  if('Notification' in window && Notification.permission==='granted'){
+    new Notification('Rafiki — Session terminée ! 🎯',{body:focusMode==='focus'?'Bravo ! Prends une pause.':'Reprends le travail !'});
+  }
+  showToast(focusMode==='focus'?'🎯 Session terminée !':'☕ Pause terminée !','success');
+  resetTimer();
+}
+function skipTimer(){ onTimerComplete(); }
+function updateTimerDisplay(){
+  const m=Math.floor(timerSeconds/60),s=timerSeconds%60;
+  document.getElementById('timerDisplay').textContent=`${pad(m)}:${pad(s)}`;
+  const labels={focus:'Focus',short:'Pause courte',long:'Pause longue'};
+  document.getElementById('timerLabel').textContent=labels[focusMode];
+  const circ=628;const pct=timerSeconds/timerTotal;
+  document.getElementById('timerRing').style.strokeDashoffset=circ*(1-pct);
+  document.getElementById('timerRing').style.stroke=focusMode==='focus'?'var(--accent)':focusMode==='short'?'var(--green)':'var(--blue)';
+}
+function renderFocusStats(){
+  document.getElementById('statToday').textContent=sessionsToday;
+  document.getElementById('statWeek').textContent=sessionsWeek;
+  document.getElementById('statTotal').textContent=`${Math.floor(totalFocusMin/60)}h${totalFocusMin%60>0?totalFocusMin%60+'m':''}`;
+}
+
+// ══════════════════════════════════════════════════════
+// REMINDERS
+// ══════════════════════════════════════════════════════
+function renderReminders(){
+  const list=document.getElementById('remindersList');
+  list.innerHTML=reminders.map(r=>`
+    <div class="settings-item">
+      <div class="si-icon" style="background:rgba(176,108,240,.15)">🔔</div>
+      <div class="si-info">
+        <div class="si-label">${r.label}</div>
+        <div class="si-sub">${r.time?r.time:r.offset?`${r.offset} min avant créneau`:''}</div>
+      </div>
+      <button class="toggle ${r.enabled?'on':''}" onclick="toggleReminder('${r.id}',this)"></button>
+    </div>`).join('');
+}
+function toggleReminder(id,btn){
+  const r=reminders.find(x=>x.id===id);if(!r)return;
+  r.enabled=!r.enabled;btn.classList.toggle('on',r.enabled);
+  saveLocal('reminders',reminders);
+}
+function openAddReminderSheet(){ document.getElementById('remLabel').value=''; document.getElementById('remTime').value=''; document.getElementById('remOffset').value=''; openSheet('reminderSheet'); }
+function saveReminder(){
+  const label=document.getElementById('remLabel').value.trim();if(!label){showToast('⚠ Libellé requis','error');return;}
+  const time=document.getElementById('remTime').value;
+  const offset=document.getElementById('remOffset').value;
+  reminders.push({id:genId(),label,time:time||null,offset:offset?parseInt(offset):null,enabled:true});
+  saveLocal('reminders',reminders);
+  closeSheet('reminderSheet');renderReminders();showToast('✓ Rappel ajouté','success');
+  scheduleReminders();
+}
+
+function scheduleReminders(){
+  if(!('Notification' in window))return;
+  if(Notification.permission!=='granted')return;
+  reminders.filter(r=>r.enabled&&r.time).forEach(r=>{
+    const [h,m]=r.time.split(':').map(Number);
+    const now=new Date(); const target=new Date();
+    target.setHours(h,m,0,0);
+    if(target<=now)target.setDate(target.getDate()+1);
+    const delay=target-now;
+    setTimeout(()=>{ new Notification('Rafiki 🔔',{body:r.label,icon:'/icons/icon-192.png'}); },delay);
+  });
+}
+async function toggleNotifications(){
+  const btn=document.getElementById('notifToggle');
+  if(Notification.permission==='granted'){ btn.classList.remove('on');document.getElementById('notifStatus').textContent='Non activées'; return; }
+  const perm=await Notification.requestPermission();
+  if(perm==='granted'){ btn.classList.add('on');document.getElementById('notifStatus').textContent='Activées'; scheduleReminders(); showToast('🔔 Notifications activées','success'); }
+  else { showToast('⚠ Notifications refusées','error'); }
+}
+
+// ══════════════════════════════════════════════════════
+// GOOGLE CALENDAR
+// ══════════════════════════════════════════════════════
+function openGcalSheet(){ hideGcalSections(); openSheet('gcalSheet'); const saved=localStorage.getItem('rafiki_gcalClientId'); if(saved)document.getElementById('gcalClientId').value=saved; }
+function showGcalSection(type){ document.getElementById('gcalDefaultActions').style.display='none'; document.getElementById('gcalIcsSection').style.display=type==='ics'?'block':'none'; document.getElementById('gcalSyncSection').style.display=type==='sync'?'block':'none'; }
+function hideGcalSections(){ document.getElementById('gcalDefaultActions').style.display='flex'; document.getElementById('gcalIcsSection').style.display='none'; document.getElementById('gcalSyncSection').style.display='none'; }
+function startGoogleAuth(){
+  const clientId=document.getElementById('gcalClientId').value.trim();
+  if(!clientId){showToast('⚠ Saisis ton Client ID','error');return;}
+  localStorage.setItem('rafiki_gcalClientId',clientId);
+  const params=new URLSearchParams({client_id:clientId,redirect_uri:location.href.split('?')[0].split('#')[0],response_type:'token',scope:'https://www.googleapis.com/auth/calendar.events',prompt:'consent'});
+  const popup=window.open(`https://accounts.google.com/o/oauth2/v2/auth?${params}`,'gcal','width=500,height=650');
+  const t=setInterval(()=>{
+    try{ if(popup.location.href.includes('access_token')){ const p=new URLSearchParams(popup.location.href.split('#')[1]); googleToken=p.get('access_token'); popup.close(); clearInterval(t); setGcalMsg('success','✅ Connecté ! Clique Synchroniser.'); document.getElementById('btnSyncNow').style.display='inline-flex'; } }catch(e){}
+    if(popup&&popup.closed)clearInterval(t);
+  },500);
+}
+function setGcalMsg(type,msg){ const el=document.getElementById('syncMsg');el.className='sync-msg '+type;el.textContent=msg;el.style.display='block'; }
+async function syncToGoogle(){
+  if(!googleToken){showToast('⚠ Connecte-toi d\'abord','error');return;}
+  const days=getWeekDays();const allEvs=[];
+  for(let di=0;di<7;di++)getEventsForDay(di).forEach(ev=>allEvs.push({ev,di}));
+  document.getElementById('syncProgress').style.display='block';
+  const fill=document.getElementById('syncFill');let done=0;
+  const rrDays=['MO','TU','WE','TH','FR','SA','SU'];
+  for(const {ev,di} of allEvs){
+    const d=days[di];const s=new Date(d);s.setHours(ev.sh,ev.sm,0,0);const e=new Date(d);e.setHours(ev.eh,ev.em,0,0);
+    const body={summary:ev.title,description:ev.desc||'',start:{dateTime:s.toISOString(),timeZone:'Africa/Dakar'},end:{dateTime:e.toISOString(),timeZone:'Africa/Dakar'}};
+    if(ev.repeat&&ev.days.length)body.recurrence=[`RRULE:FREQ=WEEKLY;BYDAY=${ev.days.map(d=>rrDays[d]).join(',')}`];
+    try{ await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events',{method:'POST',headers:{'Authorization':`Bearer ${googleToken}`,'Content-Type':'application/json'},body:JSON.stringify(body)}); }catch(err){}
+    done++;fill.style.width=`${Math.round(done/allEvs.length*100)}%`;
+    await new Promise(r=>setTimeout(r,60));
+  }
+  setGcalMsg('success',`✅ ${done} créneaux synchronisés !`);showToast(`✓ ${done} créneaux envoyés`,'success');
+}
+
+// ══════════════════════════════════════════════════════
+// EXPORT / IMPORT
+// ══════════════════════════════════════════════════════
+function generateICS(){
+  const days=getWeekDays();const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//RafikiApp//FR','CALSCALE:GREGORIAN'];
+  const rrDays=['MO','TU','WE','TH','FR','SA','SU'];
+  events.forEach(ev=>{
+    (ev.repeat?ev.days:[ev.days[0]]).forEach(di=>{
+      const d=days[di];const fmt=(dt,h,m)=>`${dt.getFullYear()}${pad(dt.getMonth()+1)}${pad(dt.getDate())}T${pad(h)}${pad(m)}00`;
+      lines.push('BEGIN:VEVENT',`UID:${ev.id}-${di}@rafiki`,`DTSTART:${fmt(d,ev.sh,ev.sm)}`,`DTEND:${fmt(d,ev.eh,ev.em)}`,`SUMMARY:${ev.title}`);
+      if(ev.desc)lines.push(`DESCRIPTION:${ev.desc.replace(/\n/g,'\\n')}`);
+      if(ev.repeat)lines.push(`RRULE:FREQ=WEEKLY;BYDAY=${ev.days.map(x=>rrDays[x]).join(',')}`);
+      lines.push('END:VEVENT');
+    });
+  });
+  lines.push('END:VCALENDAR');return lines.join('\r\n');
+}
+function exportICS(){ const b=new Blob([generateICS()],{type:'text/calendar'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='rafiki-planning.ics';a.click(); }
+function exportAllData(){
+  const data={events,transactions,reminders,focusSettings,exportedAt:new Date().toISOString()};
+  const b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`rafiki-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();
+  showToast('⬇ Backup téléchargé','success');
+}
+function importData(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=async ev=>{
+    try{
+      const data=JSON.parse(ev.target.result);
+      if(data.events){events=data.events;saveLocal('events',events);for(const ev of events)await upsertEvent(ev);}
+      if(data.transactions){transactions=data.transactions;saveLocal('transactions',transactions);for(const tx of transactions)await upsertTransaction(tx);}
+      if(data.reminders){reminders=data.reminders;saveLocal('reminders',reminders);}
+      renderCalendar();renderTransactions();renderReminders();
+      showToast('✓ Données importées','success');
+    } catch(err){ showToast('⚠ Fichier invalide','error'); }
+  };
+  reader.readAsText(file);
+  e.target.value='';
+}
+
+// ══════════════════════════════════════════════════════
+// DEFAULT EVENTS DATA
+// ══════════════════════════════════════════════════════
+function getDefaultEvents(){
+  const base=[
+    {title:'Fajr 🕌',cat:'prayer',sh:5,sm:0,eh:5,em:20,desc:'Prière de l\'aube.',repeat:true,days:[0,1,2,3,4,5,6]},
+    {title:'Cohérence cardiaque 🌬',cat:'routine',sh:7,sm:0,eh:7,em:15,desc:'15 min respiration 5s/5s.',repeat:true,days:[0,1,2,3,4,5,6]},
+    {title:'Visualisation 🌟',cat:'routine',sh:7,sm:15,eh:7,em:30,desc:'Mental rehearsal.',repeat:true,days:[0,1,2,3,4,5,6]},
+    {title:'Coran & Lecture 📖',cat:'lecture',sh:7,sm:30,eh:8,em:30,desc:'20 min Coran + 40 min lecture.',repeat:true,days:[0,1,2,3,4,5,6]},
+    {title:'Dhuhr 🕌',cat:'prayer',sh:13,sm:0,eh:13,em:20,repeat:true,days:[0,1,2,3,4,5,6]},
+    {title:'Déjeuner 🍽',cat:'pause',sh:13,sm:20,eh:14,em:10,repeat:true,days:[0,1,2,3,4,5,6]},
+    {title:'Asr 🕌',cat:'prayer',sh:14,sm:15,eh:14,em:35,repeat:true,days:[0,1,2,3,4,5,6]},
+    {title:'Maghrib 🕌',cat:'prayer',sh:19,sm:0,eh:19,em:20,repeat:true,days:[0,1,2,3,4,5,6]},
+    {title:'Dîner 🍛',cat:'pause',sh:21,sm:0,eh:21,em:45,repeat:true,days:[0,1,2,3,4,5,6]},
+    {title:'Isha 🕌',cat:'prayer',sh:23,sm:30,eh:23,em:50,repeat:true,days:[0,1,2,3,4,5,6]},
+    {title:'Jumuah 🕌',cat:'jumuah',sh:13,sm:0,eh:14,em:45,repeat:true,days:[4]},
+    {title:'Rafiki Builders 🔧',cat:'builders',sh:9,sm:0,eh:12,em:0,desc:'Deep work. MVPs.',repeat:true,days:[0,1,3]},
+    {title:'AKILIO Contenu ✍',cat:'akilio',sh:12,sm:0,eh:13,em:0,desc:'Batch posts.',repeat:true,days:[0,1,2,3,4]},
+    {title:'Formation Groupe A 📚',cat:'formation',sh:12,sm:0,eh:14,em:0,repeat:true,days:[0,2]},
+    {title:'Formation Groupe B 📚',cat:'formation',sh:16,sm:0,eh:18,em:0,repeat:true,days:[0,2]},
+    {title:'Formation Groupe C 📚',cat:'formation',sh:18,sm:0,eh:20,em:0,repeat:true,days:[0,4]},
+    {title:'Rafiki Digital 🎯',cat:'digital',sh:14,sm:15,eh:17,em:0,desc:'Clients.',repeat:true,days:[1,2,3,6]},
+    {title:'Certification Power BI 📊',cat:'certif',sh:17,sm:15,eh:19,em:0,repeat:true,days:[1,3,5]},
+    {title:'Transport 🚌',cat:'transport',sh:11,sm:0,eh:12,em:0,repeat:true,days:[0,2,4]},
+    {title:'Rafiki Builders SPRINT 🔧',cat:'builders',sh:9,sm:0,eh:13,em:0,repeat:true,days:[5]},
+    {title:'Zone libre ☀️',cat:'pause',sh:14,sm:45,eh:17,em:0,repeat:true,days:[4]},
+    {title:'Revue hebdo ✅',cat:'routine',sh:21,sm:0,eh:21,em:30,repeat:true,days:[4,6]},
+  ];
+  return base.map(e=>({...e,id:genId(),desc:e.desc||''}));
+}
+
+// ══════════════════════════════════════════════════════
+// PWA INSTALL
+// ══════════════════════════════════════════════════════
+async function installPWA(){
+  if(!deferredInstallPrompt)return;
+  deferredInstallPrompt.prompt();
+  const {outcome}=await deferredInstallPrompt.userChoice;
+  if(outcome==='accepted'){document.getElementById('installBanner').classList.remove('show');showToast('✓ Application installée !','success');}
+  deferredInstallPrompt=null;
+}
+
+// ══════════════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════════════
+function openSheet(id){ document.getElementById(id).classList.add('open'); }
+function closeSheet(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.overlay.open').forEach(o=>o.classList.remove('open'));});
+
+let toastTimer;
+function showToast(msg,type=''){
+  const t=document.getElementById('toast');t.textContent=msg;t.className='toast '+(type||'');
+  requestAnimationFrame(()=>{ t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2600); });
+}
+
+// START
+init();
+</script>
+</body>
+</html>
